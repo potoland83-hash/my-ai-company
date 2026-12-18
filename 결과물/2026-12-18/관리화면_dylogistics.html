@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DY 오더관리</title>
+<meta name="claude:search" content="택배 배송 용차 회사용 관리 화면입니다. 카톡으로 받은 오더요청과 오더마감 글을 붙여넣으면 자동으로 읽어 등록하고, 기사 이름을 넣으면 배차완료로 바뀌며, 마감 수량과 단가로 매출과 월말 정산표가 실시간으로 계산됩니다. 엑셀로 올리고 내려받을 수 있습니다. 위쪽 진한 파란 띠에 오늘 배송, 미배차, 마감 대기, 이번 달 매출, 미수금이 크게 보입니다. 배차 관리, 택배 용차 관리, 운송 백오피스라고도 부릅니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#e9ecf2);--mut:light-dark(#5b6270,#9aa3b2);--line:light-dark(#e3e6ec,#262b35);--soft:light-dark(#f4f6f9,#171b23);--blue:#0b4f8a;--blue2:light-dark(#0b4f8a,#5aa2e0);--red:light-dark(#c1121f,#ff5a63);--card:light-dark(#fff,#141820)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR","Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"IBM Plex Sans KR","Noto Sans KR",sans-serif;font-weight:700;letter-spacing:-.02em;line-height:1.15;margin:0}
+.band{padding-block:clamp(22px,3.5vw,48px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--blue);color:#fff}
+header .top{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between}
+h1{font-size:clamp(32px,5vw,48px)}
+.sub{color:#cfe0f0;margin:8px 0 0}
+#mode{font-size:13px;background:rgba(255,255,255,.14);padding:6px 12px;border-radius:99px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:rgba(255,255,255,.22);margin-top:28px;border-radius:10px;overflow:hidden}
+.kpi{background:var(--blue);padding:16px 18px}
+.kpi b{display:block;font:600 clamp(24px,3.2vw,36px)/1.1 "IBM Plex Sans KR","Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums}
+.kpi span{font-size:14px;color:#cfe0f0}
+.kpi.hot b{color:#ffd6d9}
+.pipe{display:flex;margin-top:22px;border-radius:8px;overflow:hidden;min-height:38px;background:rgba(255,255,255,.12)}
+.pipe div{display:flex;align-items:center;padding:0 10px;font-size:13px;white-space:nowrap;overflow:hidden;color:#fff}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:2px;overflow-x:auto;padding:0 max(5vw,16px)}
+nav a{flex:none;padding:14px 13px;color:var(--mut);text-decoration:none;font-weight:600;border-bottom:3px solid transparent;min-height:44px}
+table.cal{font-size:13px;width:auto;min-width:100%}
+.cal th,.cal td{padding:4px 3px;text-align:center;border:1px solid var(--line);white-space:nowrap}
+.cal th:first-child,.cal td:first-child{position:sticky;inset-inline-start:0;background:var(--bg);z-index:1;text-align:start;padding-inline:8px;min-width:7.5em}
+.cal thead th{font-weight:600}.cal .sun{color:var(--red)}.cal .sat{color:var(--blue2)}.cal th.hd{background:#fdecee}.cal th.td,.cal td.td{outline:2px solid var(--blue2);outline-offset:-2px}
+.cal td:first-child button.sm{float:inline-end;min-height:32px;padding:0 9px;font-size:12px;margin:2px 0 0 8px}
+.cal td.c{min-width:3.4em;cursor:pointer}.cal td.c:hover{background:var(--soft)}
+.cal td.on{background:#dbe8f5;color:#07304f;font-weight:600}.cal td.dn{background:#07304f;color:#fff;font-weight:600}.cal td.x2{background:#fff1d6;color:#7a4b00;font-weight:600}
+.cal tr.tg td{background:var(--soft);font-weight:700;text-align:start;position:static}.cal tr.tg td:first-child{position:sticky}
+.cal tr.nd td{color:var(--red);font-weight:600}.cal td.tot{font-variant-numeric:tabular-nums;text-align:right;padding-inline:8px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:10px 0;font-size:13px;color:var(--mut)}.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-inline-end:5px;border:1px solid var(--line)}
+nav a[aria-current]{color:var(--blue2);border-color:var(--blue2)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+.bar h2{font-size:clamp(24px,3vw,32px);margin-right:auto}
+input,select,textarea{font:16px "IBM Plex Sans KR","Noto Sans KR",sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px;width:100%}
+input:disabled,select:disabled,textarea:disabled{opacity:.6}
+input[readonly]{background:var(--soft);font-weight:600}
+textarea{min-height:80px;resize:vertical}
+#q{max-width:200px}#mo,#day{width:auto}
+input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--blue);vertical-align:middle;cursor:pointer}
+.dr{min-height:40px;padding:6px 10px;font-size:15px;width:11em;max-width:100%}
+button{font:600 15px "IBM Plex Sans KR","Noto Sans KR",sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+button.dan{color:var(--red);border-color:var(--red)}
+button.sm{min-height:36px;padding:0 10px;font-size:13px}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--blue2);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.chips button{min-height:36px;border-radius:99px;font-size:14px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mut);font-weight:600;padding:8px 10px;border-bottom:2px solid var(--ink);white-space:nowrap}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+tbody tr[data-id]{cursor:pointer}
+tbody tr[data-id]:hover{background:var(--soft)}
+tfoot td{font-weight:600;border-top:2px solid var(--ink);border-bottom:0}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.st{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:600;white-space:nowrap;background:var(--soft)}
+.st.r{background:var(--red);color:#fff}.st.b{background:var(--blue);color:#fff}.st.k{background:var(--ink);color:var(--bg)}.st.x{color:var(--mut);text-decoration:line-through}.st.w{background:#fff1d6;color:#7a4b00}
+.lock{font-size:12px;color:var(--mut);margin-left:4px}
+.due{color:var(--red);font-weight:600}
+.small{font-size:13px;color:var(--mut)}
+.empty{padding:40px 20px;text-align:center;border:1px dashed var(--line);border-radius:12px;color:var(--mut)}
+.empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:6px}
+.empty .bar{justify-content:center;margin:16px 0 0}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:24px}
+.sum div{border-top:3px solid var(--ink);padding-top:8px}
+.sum div.acc{border-color:var(--blue2)}
+.sum b{display:block;font:600 clamp(22px,3vw,30px)/1.15 "IBM Plex Sans KR","Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums}
+.sum span{font-size:14px;color:var(--mut)}
+.sec{margin-top:32px}
+.sec .bar h3{font-size:22px;margin-right:auto}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:32px}
+.bars{display:grid;gap:6px}
+.br{display:grid;grid-template-columns:5.5em minmax(0,1fr) 7.5em;gap:10px;align-items:center;font-size:14px}
+.br.rk{grid-template-columns:minmax(0,10em) minmax(0,1fr) 7.5em}
+.br .tr{display:grid;gap:3px}
+.br i{display:block;height:12px;border-radius:3px;background:var(--blue2)}
+.br i.c{background:light-dark(#9fb6cc,#3b4b5d)}
+.br .v{text-align:right;font-variant-numeric:tabular-nums}
+.br.cur{font-weight:600}
+.legend{display:flex;gap:16px;font-size:13px;color:var(--mut);margin-bottom:10px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--blue2);margin-right:6px;vertical-align:-1px}
+.legend i.c{background:light-dark(#9fb6cc,#3b4b5d)}
+.note{background:var(--soft);border-radius:10px;padding:12px 16px;font-size:14px;color:var(--mut);margin-top:16px}
+.ov{position:fixed;inset:0;background:rgba(10,14,22,.55);display:none;align-items:flex-start;justify-content:center;padding:4vh 16px;overflow:auto;z-index:20}
+.ov.on{display:flex}
+.smsc{border:1px solid var(--line);border-radius:10px;padding:14px;margin-top:12px}.smsc h3{margin:0 0 8px;font-size:17px}.smsc textarea{min-height:230px;font-size:15px;line-height:1.5}.smsc .acts{margin-top:8px;flex-wrap:wrap}.smsc a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:8px;background:var(--blue2);color:#fff;text-decoration:none;font-weight:600}
+.dlg{background:var(--bg);border-radius:14px;width:100%;max-width:720px;padding:22px}
+.dlg h2{font-size:26px;margin-bottom:8px}
+#dnote{margin:0 0 12px;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:12px}
+label{display:block;font-size:14px;color:var(--mut);font-weight:600}
+label input,label select,label textarea{margin-top:4px}
+.full{grid-column:1/-1}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.acts .sp{margin-right:auto}
+#pt{min-height:180px;font-size:15px}
+.pv{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:10px}
+.pv h4{margin:0 0 6px;font-size:15px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pv dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:2px 14px;margin:0;font-size:14px}
+.pv dt{color:var(--mut);font-size:12px}.pv dd{margin:0 0 4px}
+.pv .warn{color:var(--red);font-size:14px;margin-top:6px}
+.pv .warn input{width:9em;min-height:36px;padding:6px 10px;margin-left:6px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 12px 10px 18px;border-radius:10px;display:none;gap:12px;align-items:center;z-index:30;max-width:calc(100% - 32px)}
+#toast.on{display:flex}
+#toast button{min-height:36px;background:transparent;color:var(--bg);border-color:var(--bg)}
+footer{border-top:1px solid var(--line);color:var(--mut);font-size:13px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.stack tfoot tr{border-top:2px solid var(--ink)}#q{max-width:none}.br{grid-template-columns:4em minmax(0,1fr) 6.5em}.br.rk{grid-template-columns:minmax(0,7em) minmax(0,1fr) 6.5em}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const h=c.closest('table').tHead?.rows[0];c.dataset.l=h?.cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band">
+ <div class="wrap">
+  <div class="top">
+   <div><h1>DY 오더관리</h1><p class="sub">오더 → 배차 → 마감 → 매출이 실시간으로 이어져요</p></div>
+   <span id="mode">불러오는 중…</span>
+  </div>
+  <div class="kpis" id="kpis"></div>
+  <div class="pipe" id="pipe" aria-label="오늘 배송 진행"></div>
+ </div>
+</header>
+<nav><div class="wrap" id="tabs">
+ <a href="#orders">오더정보</a><a href="#dispatch">배차정보</a><a href="#calendar">월간 배차표</a><a href="#drivers">기사정보</a><a href="#closing">마감정보</a><a href="#sales">매출관리</a><a href="#settle">월말 정산표</a>
+</div></nav>
+<main class="band"><div class="wrap">
+ <div class="bar"><h2 id="vt">오더정보</h2><input id="day" type="date" aria-label="배송일"><input id="mo" type="month" aria-label="기준 월"><input id="q" type="search" placeholder="검색" aria-label="검색"><button id="paste" class="pri">붙여넣기 등록</button><button id="up">엑셀 업로드</button><button id="down">엑셀 다운로드</button><button id="smsall">기사별 문자</button><button id="copy">표 복사</button><button id="add">＋ 직접 등록</button></div>
+ <input id="file" type="file" accept=".xlsx,.xls,.csv" hidden>
+ <div class="chips" id="chips"></div>
+ <div id="view"></div>
+</div></main>
+<footer class="band"><div class="wrap">카톡으로 받은 오더요청·오더마감 글을 그대로 '붙여넣기 등록'에 넣으면 돼요. 기사 이름을 넣으면 배차완료가 되고, 마감이 들어오면 매출과 정산표에 바로 반영돼요. 금액은 부가세 별도(공급가) 기준이에요. 엑셀 다운로드 파일을 양식으로 써서 다시 업로드할 수 있어요.</div></footer>
+<datalist id="drl"></datalist>
+
+<div id="ov" class="ov" role="dialog" aria-modal="true" aria-labelledby="dt"><form id="dlg" class="dlg"><h2 id="dt"></h2><p id="dnote"></p><div class="grid" id="fields"></div><div class="acts"><button type="button" id="delb" class="dan sp">삭제</button><button type="button" id="cancel">닫기</button><button type="submit" id="saveb" class="pri">저장</button></div></form></div>
+<div id="pov" class="ov" role="dialog" aria-modal="true" aria-labelledby="pth"><div class="dlg">
+ <h2 id="pth">붙여넣기 등록</h2>
+ <p class="small" style="margin:0 0 10px">오더요청이나 오더마감 글을 그대로 붙여넣으세요. 여러 건을 한 번에 넣어도 돼요.</p>
+ <textarea id="pt" placeholder="오더요청&#10;배송날짜(기간): 12/22 ~12/26&#10;택배사: …"></textarea>
+ <div class="acts" style="margin-top:8px"><button type="button" id="pex" class="sm">형식 예시 넣기</button><span class="small" id="pcount" style="align-self:center"></span></div>
+ <div id="pvw"></div>
+ <div class="acts"><button type="button" id="pcancel" class="sp">닫기</button><button type="button" id="psave" class="pri" disabled>모두 등록</button></div>
+</div></div>
+<div id="sov" class="ov" role="dialog" aria-modal="true" aria-labelledby="sth"><div class="dlg"><h2 id="sth">기사 문자</h2><p class="small" id="snote"></p><div id="slist"></div><div class="acts"><button type="button" id="sclose" class="sp">닫기</button></div></div></div>
+<div id="toast" role="status"><span id="tmsg"></span><button id="undo">되돌리기</button></div>
+
+<script>
+{
+const COLS=['orders','closes','drivers','closings'];
+const S={orders:[],closes:[],drivers:[],closings:[]};
+const TABS=['orders','dispatch','calendar','drivers','closing','sales','settle'];
+const TITLE={orders:'오더정보',dispatch:'배차정보',calendar:'월간 배차표',drivers:'기사정보',closing:'마감정보',sales:'매출관리',settle:'월말 정산표'};
+const OST=['미배차','배차완료','완료','취소'];
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fnum=v=>{if(typeof v==='number')return v;const m=String(v??'').match(/-?\d[\d,]*(\.\d+)?/);return m?Number(m[0].replace(/,/g,'')):0};
+const won=n=>Math.round(fnum(n)).toLocaleString('ko-KR');
+const pad=n=>String(n).padStart(2,'0');
+const ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>ds(new Date());
+const addDay=(s,n)=>{const[y,m,d]=s.split('-').map(Number);return ds(new Date(y,m-1,d+n))};
+const md=s=>s?(+s.slice(5,7))+'/'+(+s.slice(8,10)):'';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const key=s=>[...String(s)].map(c=>c.codePointAt(0).toString(36)).join('.');
+const nz=s=>String(s||'').replace(/\s|택배|\(.*?\)/g,'').toLowerCase();
+
+/* 오더 상태: 기사 있으면 배차완료 */
+const ost=o=>o.status==='취소'||o.status==='완료'?o.status:(o.driver?'배차완료':'미배차');
+const oStart=o=>o.start||o.pick||o.date||'';
+const oEnd=o=>o.end||oStart(o);
+const active=(o,d)=>ost(o)!=='취소'&&oStart(o)<=d&&d<=oEnd(o);
+const grp=x=>(x.courier||'(택배사 없음)')+(x.agency?' '+x.agency:'');
+
+let tab='orders',filter='전체',q='',mo=today().slice(0,7),day=today(),db=null,mode='loading',edit=null,last=null,dl=null,pitems=[];
+
+/* ---------- 저장소 (실시간) ---------- */
+const lsGet=c=>{try{return JSON.parse(localStorage.getItem('dy_'+c)||'[]')}catch(e){return[]}};
+const lsSet=c=>{try{localStorage.setItem('dy_'+c,JSON.stringify(S[c]))}catch(e){}};
+async function put(c,o){
+ if(db){try{await db.doc(c+'/'+o.id).set(o)}catch(e){toast('저장하지 못했어요: 권한이 없거나 연결이 끊겼어요');throw e}}
+ else{const i=S[c].findIndex(x=>x.id===o.id);i<0?S[c].push(o):S[c][i]=o;lsSet(c);render()}
+}
+async function del(c,id){
+ if(db){try{await db.doc(c+'/'+id).delete()}catch(e){toast('삭제하지 못했어요');throw e}}
+ else{S[c]=S[c].filter(x=>x.id!==id);lsSet(c);render()}
+}
+function useLocal(msg){if(db||mode==='local')return;mode='local';for(const c of COLS)S[c]=lsGet(c);$('mode').textContent=msg;render()}
+const tm=setTimeout(()=>useLocal('연결이 늦어 이 브라우저에만 저장 중'),12000);
+(async()=>{
+ try{
+  const d=await window.claude?.use?.('db');
+  if(!d){clearTimeout(tm);useLocal('이 브라우저에만 저장 중');return}
+  if(mode==='local')return;
+  db=d;
+  for(const c of COLS){
+   db.collection(c).onSnapshot(sn=>{clearTimeout(tm);mode='db';S[c]=sn.docs.map(x=>x.data());$('mode').textContent='실시간 저장 · 함께 보는 사람과 공유';render()},
+    ()=>{$('mode').textContent='일부를 불러오지 못했어요'});
+  }
+ }catch(e){clearTimeout(tm);useLocal('이 브라우저에만 저장 중')}
+})();
+(async()=>{try{dl=await window.claude?.use?.('downloads')}catch(e){dl=null}render()})();
+
+/* ---------- 기사 자동 등록 ---------- */
+async function ensureDriver(name,extra){
+ name=String(name||'').trim();if(!name)return false;
+ if(S.drivers.some(x=>x.name===name))return false;
+ const d={id:uid(),name,phone:'',plate:'',car:'',kind:'용차',bank:'',memo:'',...extra};
+ S.drivers.push(d);await put('drivers',d);return true;
+}
+
+/* ---------- 마감 ↔ 오더 연결 ---------- */
+function matchOrder(c){
+ let best=null,bs=-1;
+ for(const o of S.orders){
+  if(ost(o)==='취소'||!c.date||!(oStart(o)<=c.date&&c.date<=oEnd(o)))continue;
+  const a=nz(o.courier),b=nz(c.courier);if(a&&b&&a!==b)continue;
+  const x=nz(o.area),y=nz(c.area);if(x&&y&&!(x.includes(y)||y.includes(x)))continue;
+  let s=1;if(o.driver&&o.driver===c.driver)s+=2;if(nz(o.agency)&&nz(o.agency)===nz(c.agency))s+=1;if(x&&y)s+=1;
+  if(s>bs){bs=s;best=o}
+ }
+ return best;
+}
+const amountOf=c=>fnum(c.tqty)*fnum(c.unit);
+const payRule=d=>{if(!d)return null;if(d.payType)return{t:d.payType,v:fnum(d.payVal)};if(fnum(d.dunit))return{t:'고정 단가',v:fnum(d.dunit)};return d.kind==='전업'?{t:'수수료%',v:10}:{t:'단가 차감',v:100}};
+const defRule=k=>k==='전업'?{t:'수수료%',v:10}:{t:'단가 차감',v:100};
+const ruleTxt=r=>!r?'':r.t==='수수료%'?`수수료 ${r.v}% 공제`:r.t==='단가 차감'?`단가 −${won(r.v)}원`:`고정 ${won(r.v)}원`;
+const applyRule=(r,u)=>!r?0:r.t==='수수료%'?u*(1-r.v/100):r.t==='단가 차감'?(u?Math.max(0,u-r.v):0):r.v;
+const dunitOf=c=>fnum(c.dunit)||fnum((S.orders.find(o=>o.id===c.orderId)||{}).dunit)||applyRule(payRule(S.drivers.find(d=>d.name===c.driver)),fnum(c.unit));
+const damountOf=c=>Math.round(fnum(c.tqty)*dunitOf(c));
+const netOf=c=>damountOf(c)-fnum(c.cod);
+
+/* ---------- 마감 행 (오더 × 날짜 + 입력된 마감) ---------- */
+function closeRows(m){
+ const t=today(),rows=[],seen=new Set();
+ for(const c of S.closes){if(String(c.date).slice(0,7)!==m)continue;rows.push({c,o:S.orders.find(o=>o.id===c.orderId)||null,date:c.date});if(c.orderId)seen.add(c.orderId+'|'+c.date)}
+ const[Y,M]=m.split('-').map(Number),last=new Date(Y,M,0).getDate();
+ for(const o of S.orders){
+  if(ost(o)!=='배차완료'&&ost(o)!=='완료')continue;
+  for(let d=1;d<=last;d++){const ds2=m+'-'+pad(d);if(ds2>t)break;if(active(o,ds2)&&!seen.has(o.id+'|'+ds2))rows.push({c:null,o,date:ds2})}
+ }
+ rows.sort((a,b)=>a.date.localeCompare(b.date)||String((a.c||a.o).driver||'').localeCompare(String((b.c||b.o).driver||'')));
+ return rows;
+}
+function monthAgg(m){
+ const cs=S.closes.filter(c=>String(c.date).slice(0,7)===m);
+ const sales=cs.reduce((a,c)=>a+amountOf(c),0),cost=cs.reduce((a,c)=>a+damountOf(c),0);
+ return{cs,n:cs.length,sales,cost,profit:sales-cost,qty:cs.reduce((a,c)=>a+fnum(c.tqty),0),cod:cs.reduce((a,c)=>a+fnum(c.cod),0),closed:cs.filter(c=>c.closed).length,nounit:cs.filter(c=>!fnum(c.unit)).length,net:cs.reduce((a,c)=>a+netOf(c),0),nodunit:[...new Set(cs.filter(c=>!dunitOf(c)).map(c=>c.driver||'(기사 없음)'))]};
+}
+const dueSum=()=>S.closes.filter(c=>!c.paid).reduce((a,c)=>a+amountOf(c),0);
+const closing=(m,t,name)=>S.closings.find(x=>x.id===m+'_'+t+'_'+key(name))||{};
+
+function header(){
+ const t=today(),act=S.orders.filter(o=>active(o,t)),nod=S.orders.filter(o=>ost(o)==='미배차'&&oEnd(o)>=t).length;
+ const tc=S.closes.filter(c=>c.date===t).length,wait=closeRows(t.slice(0,7)).filter(r=>!r.c).length,cur=monthAgg(t.slice(0,7)),due=dueSum();
+ $('kpis').innerHTML=[['오늘 배송',act.filter(o=>o.driver).length+'건'],['미배차 오더',nod+'건',nod>0],['마감 대기',wait+'건',wait>0],['이번 달 매출',won(cur.sales)],['미수금',won(due),due>0]]
+  .map(([l,v,h])=>`<div class="kpi${h?' hot':''}"><b>${esc(v)}</b><span>${l}</span></div>`).join('');
+ const p=[[act.filter(o=>!o.driver).length,'#c1121f','오늘 미배차'],[Math.max(0,act.filter(o=>o.driver).length-tc),'#3b78b0','오늘 배송 중'],[tc,'#07304f','오늘 마감 입력']];
+ $('pipe').innerHTML=p.some(x=>x[0])?p.map(([n,c,l])=>n?`<div style="flex:${n} 1 0;background:${c}">${l} ${n}</div>`:'').join(''):'<div>오늘 배송할 오더가 없어요</div>';
+ $('drl').innerHTML=S.drivers.map(d=>`<option value="${esc(d.name)}">${esc([d.region,d.team,d.holiday?'빨간날':'',d.off,d.phone].filter(Boolean).join(' · '))}</option>`).join('');
+}
+
+/* ---------- 표 ---------- */
+function table(h,rows,nc,foot,ids){
+ return`<div class="scroll"><table class="stack"><thead><tr>${h.map((x,i)=>`<th${nc.includes(i)?' class="n"':''}>${x}</th>`).join('')}</tr></thead><tbody>${
+  rows.map((r,j)=>`<tr${ids&&ids[j]?` data-id="${esc(ids[j])}"`:''}>${r.map((c,i)=>`<td${nc.includes(i)?' class="n"':''}>${c}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${h.length}" class="small">해당하는 항목이 없어요</td></tr>`
+ }</tbody>${foot?`<tfoot><tr>${foot.map((c,i)=>`<td${nc.includes(i)?' class="n"':''}>${c}</td>`).join('')}</tr></tfoot>`:''}</table></div>`;
+}
+const stTag=s=>`<span class="st ${{미배차:'r',배차완료:'b',완료:'k',취소:'x'}[s]||''}">${esc(s)}</span>`;
+function drCell(o,d){
+ if(!S.drivers.length)return o.driver?esc(o.driver):`<input class="dr" list="drl" data-assign="${esc(o.id)}" placeholder="기사 이름" aria-label="${esc(o.no)} 기사 넣기">`;
+ if(ost(o)==='취소'||ost(o)==='완료')return esc(o.driver);
+ d=d||today();
+ const busy=new Set(S.orders.filter(x=>x.id!==o.id&&x.driver&&active(x,d)).map(x=>x.driver)),g={};
+ for(const v of S.drivers)(g[v.team||'(팀 없음)']=g[v.team||'(팀 없음)']||[]).push(v);
+ const opt=v=>`<option value="${esc(v.name)}"${v.name===o.driver?' selected':''}>${esc(v.name)}${v.region?' · '+esc(v.region):''}${v.holiday?' · 빨간날':''}${v.off?' · '+esc(v.off):''}${busy.has(v.name)?' · 배차 중':''}</option>`;
+ const unk=o.driver&&!S.drivers.some(v=>v.name===o.driver)?`<option value="${esc(o.driver)}" selected>${esc(o.driver)}</option>`:'';
+ return`<select class="dr" data-assign="${esc(o.id)}" aria-label="${esc(o.no||o.area)} 기사 선택"><option value="">${o.driver?'— 배차 취소 —':'기사 선택'}</option>${unk}${teams().filter(t=>g[t]).map(t=>`<optgroup label="${esc(t)} (${g[t].length}명)">${g[t].slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'ko')).map(opt).join('')}</optgroup>`).join('')}<option value="__new">＋ 새 기사 직접 입력</option></select>`;
+}
+const period=o=>md(oStart(o))+(oEnd(o)!==oStart(o)?' ~ '+md(oEnd(o)):'');
+const match=x=>{const w=q.trim().toLowerCase();return!w||Object.values(x).join(' ').toLowerCase().includes(w)};
+const emptyMsg=(t,s)=>`<div class="empty"><b>${t}</b>${s}</div>`;
+
+function renderOrders(){
+ if(!S.orders.length){$('view').innerHTML=emptyMsg('등록된 오더가 없어요',"카톡으로 받은 오더요청 글을 위의 <b>붙여넣기 등록</b>에 그대로 넣어 보세요. 엑셀로 한꺼번에 올려도 돼요.");return}
+ let r=S.orders.filter(match);
+ if(filter!=='전체')r=r.filter(o=>ost(o)===filter);
+ r.sort((a,b)=>OST.indexOf(ost(a))-OST.indexOf(ost(b))||oStart(b).localeCompare(oStart(a)));
+ $('view').innerHTML=table(['오더번호','배송기간','택배사','대리점','배송지역','일수량','단가','입차','하차알바','기사','상태'],
+  r.map(o=>[esc(o.no),period(o),esc(o.courier),esc(o.agency),esc(o.area),won(o.qty),won(o.unit),esc(o.time),esc(o.helper),drCell(o,today()),stTag(ost(o))+(o.note?`<div class="small">${esc(o.note)}</div>`:'')]),[5,6],null,r.map(o=>o.id));
+}
+function renderDispatch(){
+ const t=day,act=S.orders.filter(o=>active(o,t)&&match(o)).sort((a,b)=>String(a.time||'').localeCompare(String(b.time||''))||String(a.area).localeCompare(String(b.area)));
+ const cl=S.closes.filter(c=>c.date===t);
+ const nod=act.filter(o=>!o.driver).length;
+ $('view').innerHTML=`<div class="sum">
+  <div class="acc"><b>${act.length}건</b><span>${md(t)} 배송 오더</span></div>
+  <div><b class="${nod?'due':''}">${nod}건</b><span>미배차</span></div>
+  <div><b>${won(act.reduce((a,o)=>a+fnum(o.qty),0))}</b><span>예정 수량</span></div>
+  <div><b>${cl.length}건</b><span>마감 입력</span></div>
+  <div><b>${won(act.reduce((a,o)=>a+fnum(o.qty)*fnum(o.unit),0))}</b><span>예상 매출</span></div>
+ </div>
+ ${act.length?table(['입차','택배사','대리점','배송지역','일수량','하차알바','기사','연락처','마감'],
+  act.map(o=>{const d=S.drivers.find(x=>x.name===o.driver)||{};const c=cl.find(x=>x.orderId===o.id);return[esc(o.time),esc(o.courier),esc(o.agency),esc(o.area),won(o.qty),esc(o.helper),drCell(o,t),esc(d.phone)+(o.driver?` <button class="sm" data-sms="${esc(o.id)}">문자${o.smsAt?' ✓':''}</button>`:''),c?`<span class="st k">입력 ${won(c.tqty)}개</span>`:o.driver?`<button class="sm" data-cin="${esc(o.id)}">마감 입력</button>`:'']}),[4],null,act.map(o=>o.id))
+ :emptyMsg('이 날 배송할 오더가 없어요','오더정보에 등록된 오더의 배송기간에 이 날짜가 들어가면 여기에 나와요.')}`;
+}
+/* ---------- 월간 배차표 ---------- */
+const HOL={'01-01':'신정','03-01':'삼일절','05-05':'어린이날','06-06':'현충일','08-15':'광복절','10-03':'개천절','10-09':'한글날','12-25':'성탄절'};
+function calData(m){
+ const[Y,M]=m.split('-').map(Number),n=new Date(Y,M,0).getDate(),days=[];
+ for(let i=1;i<=n;i++){const d=m+'-'+pad(i),w=new Date(Y,M-1,i).getDay();days.push({d,i,w,h:HOL[d.slice(5)]||''})}
+ const cell=(name,d)=>{const os=S.orders.filter(o=>o.driver===name&&active(o,d)),cs=S.closes.filter(c=>c.driver===name&&c.date===d);return{os,cs}};
+ return{days,cell};
+}
+const shortA=a=>{a=String(a||'').trim();return a.length>5?a.slice(0,4)+'…':a};
+function renderCalendar(){
+ const m=mo,{days,cell}=calData(m),t=today();
+ if(!S.drivers.length&&!S.orders.length){$('view').innerHTML=emptyMsg('기사와 오더가 아직 없어요','기사정보와 오더정보를 등록하면 기사별 한 달 배차가 달력처럼 한눈에 보여요.');return}
+ let ds_=S.drivers.slice();
+ const extra=[...new Set(S.orders.filter(o=>o.driver&&!S.drivers.some(d=>d.name===o.driver)).map(o=>o.driver))].map(n=>({name:n,team:'(기사정보 없음)'}));
+ ds_=ds_.concat(extra).filter(d=>match(d));
+ const has=d=>days.some(x=>cell(d.name,x.d).os.length||cell(d.name,x.d).cs.length);
+ if(filter==='배차 있는 기사만')ds_=ds_.filter(has);else if(filter==='빨간날 배송')ds_=ds_.filter(d=>d.holiday);else if(filter!=='전체')ds_=ds_.filter(d=>(d.team||'(팀 없음)')===filter);
+ const tl=[...teams(),'(기사정보 없음)'],g={};
+ for(const d of ds_)(g[d.team||'(팀 없음)']=g[d.team||'(팀 없음)']||[]).push(d);
+ const hcls=x=>[x.w===0||x.h?'sun':x.w===6?'sat':'',x.h?'hd':'',x.d===t?'td':''].filter(Boolean).join(' ');
+ const head=`<tr><th>기사</th>${days.map(x=>`<th class="${hcls(x)}" title="${x.h}">${x.i}<br><span class="small">${'일월화수목금토'[x.w]}</span></th>`).join('')}<th>배차일</th><th>마감 수량</th></tr>`;
+ const nod=days.map(x=>S.orders.filter(o=>!o.driver&&active(o,x.d)).length);
+ let body=`<tr class="nd"><td>미배차 오더</td>${nod.map((n,i)=>`<td class="c${days[i].d===t?' td':''}" data-day="${days[i].d}" title="${md(days[i].d)} 미배차 ${n}건">${n||''}</td>`).join('')}<td class="tot">${nod.reduce((a,b)=>a+b,0)}건</td><td></td></tr>`;
+ let tot=0,totq=0;const per=days.map(()=>0);
+ for(const tm of tl.filter(x=>g[x])){
+  body+=`<tr class="tg"><td>${esc(tm)} · ${g[tm].length}명</td><td colspan="${days.length+2}"></td></tr>`;
+  for(const d of g[tm].sort((a,b)=>String(a.name).localeCompare(String(b.name),'ko'))){
+   let nd=0,q=0;
+   const tds=days.map((x,i)=>{const{os,cs}=cell(d.name,x.d);if(!os.length&&!cs.length)return`<td class="c${x.d===t?' td':''}" data-day="${x.d}"></td>`;
+    nd++;per[i]++;const cq=cs.reduce((a,c)=>a+fnum(c.tqty),0);q+=cq;
+    const ar=os.length?os.map(o=>o.area):cs.map(c=>c.area);
+    const cls=os.length>1?'x2':cs.length?'dn':'on';
+    const txt=os.length>1?os.length+'건':cs.length?won(cq):shortA(ar[0]);
+    const tip=`${d.name} ${md(x.d)} · `+(os.length?os.map(o=>[o.courier,o.agency,o.area,o.time].filter(Boolean).join(' ')).join(' / '):'')+(cs.length?` · 마감 ${won(cq)}개`:'');
+    return`<td class="c ${cls}${x.d===t?' td':''}" data-day="${x.d}" title="${esc(tip)}">${esc(txt)}</td>`});
+   tot+=nd;totq+=q;
+   body+=`<tr><td>${esc(d.name)}${d.holiday?' <span class="st r">빨간날</span>':''}${d.off?` <span class="st w">${esc(d.off)}</span>`:''}${d.region?`<div class="small">${esc(d.region)}</div>`:''}${nd?` <button class="sm" data-smsm="${esc(d.name)}">문자</button>`:''}</td>${tds.join('')}<td class="tot">${nd}일</td><td class="tot">${won(q)}</td></tr>`;
+  }
+ }
+ const foot=`<tr><td><b>배차 기사 수</b></td>${per.map(n=>`<td>${n||''}</td>`).join('')}<td class="tot"><b>${tot}일</b></td><td class="tot"><b>${won(totq)}</b></td></tr>`;
+ const hs=days.filter(x=>x.h).map(x=>`${md(x.d)} ${x.h}`).join(', ');
+ $('view').innerHTML=`<div class="legend"><span><i style="background:#dbe8f5"></i>배차 (지역)</span><span><i style="background:#07304f"></i>마감 입력 (총수량)</span><span><i style="background:#fff1d6"></i>같은 날 2건 이상</span><span style="color:var(--red)">■ 일요일·공휴일</span><span>칸을 누르면 그날 배차정보로 가요</span></div>
+ <div class="scroll"><table class="cal"><thead>${head}</thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table></div>
+ <div class="note">빨간 글씨는 일요일과 양력 공휴일${hs?'('+hs+')':''}이에요. 설·추석 같은 음력 연휴와 대체공휴일은 표시하지 않으니 따로 확인하세요. 휴무 표시는 기사정보의 휴무 칸 기준이에요.</div>`;
+}
+const teams=()=>[...new Set(S.drivers.map(d=>d.team||'(팀 없음)'))].sort((a,b)=>(a.includes('전업')?0:1)-(b.includes('전업')?0:1)||a.localeCompare(b,'ko',{numeric:true}));
+function renderDrivers(){
+ if(!S.drivers.length){$('view').innerHTML=emptyMsg('등록된 기사가 없어요',"쓰시던 기사 명단을 위의 <b>붙여넣기 등록</b>에 그대로 넣거나, 엑셀로 올리세요. 오더에 기사 이름을 넣어도 자동으로 추가돼요.");return}
+ let r=S.drivers.filter(match);
+ if(filter==='빨간날 배송')r=r.filter(d=>d.holiday);else if(filter!=='전체')r=r.filter(d=>(d.team||'(팀 없음)')===filter);
+ const tl=teams();r.sort((a,b)=>tl.indexOf(a.team||'(팀 없음)')-tl.indexOf(b.team||'(팀 없음)'));
+ const n=S.drivers.length,full=S.drivers.filter(d=>d.kind==='전업').length,off=S.drivers.filter(d=>d.off).length,hol=S.drivers.filter(d=>d.holiday).length,busy=new Set(S.orders.filter(o=>ost(o)==='배차완료'&&active(o,today())).map(o=>o.driver)).size;
+ $('view').innerHTML=`<div class="sum">
+  <div class="acc"><b>${n}명</b><span>전체 기사</span></div>
+  <div><b>${full}명</b><span>전업 (기본: 수수료 10% 공제)</span></div>
+  <div><b>${n-full}명</b><span>프리 (기본: 원청단가 −100원)</span></div>
+  <div><b>${busy}명</b><span>오늘 배차 중</span></div>
+  <div><b>${hol}명</b><span>빨간날 배송</span></div>
+  <div><b class="${off?'due':''}">${off}명</b><span>휴무·장기휴무</span></div>
+ </div>`+table(['이름','지역','형태','팀','지급 기준','배송가능수량','배차일','구간','휴무','배차 중 오더','이번 달 총수량','실지급액'],
+  r.map(d=>{const cs=S.closes.filter(c=>c.driver===d.name&&String(c.date).slice(0,7)===mo),pr=payRule(d),df=defRule(d.kind);return[esc(d.name)+(d.holiday?' <span class="st r">빨간날</span>':'')+(d.phone?`<div class="small">${esc(d.phone)}</div>`:''),esc(d.region),esc(d.kind),esc(d.team),esc(ruleTxt(pr))+(pr.t!==df.t||pr.v!==df.v?' <span class="small">(조정)</span>':''),d.cap!==''&&d.cap!=null?won(d.cap):'—',d.ddays===''?'':won(d.ddays),d.seg===''?'':won(d.seg),d.off?`<span class="st w">${esc(d.off)}</span>`:'',S.orders.filter(o=>o.driver===d.name&&ost(o)==='배차완료').map(o=>esc(o.area)).join(', '),won(cs.reduce((a,c)=>a+fnum(c.tqty),0)),won(cs.reduce((a,c)=>a+netOf(c),0))]}),[5,6,7,10,11],null,r.map(d=>d.id));
+}
+function renderClosing(){
+ const all=closeRows(mo),a=monthAgg(mo);
+ let r=all.filter(x=>match(x.c||x.o||{}));
+ if(filter==='마감 대기')r=r.filter(x=>!x.c);else if(filter==='입력완료')r=r.filter(x=>x.c);else if(filter==='단가 없음')r=r.filter(x=>x.c&&!fnum(x.c.unit));
+ const wait=all.filter(x=>!x.c).length;
+ $('view').innerHTML=`<div class="sum">
+  <div class="acc"><b>${a.n}건</b><span>${mo.replace('-','년 ')}월 마감 입력</span></div>
+  <div><b class="${wait?'due':''}">${wait}건</b><span>마감 대기 (배차됐는데 미입력)</span></div>
+  <div><b>${won(a.qty)}</b><span>총수량</span></div>
+  <div><b>${won(a.sales)}</b><span>매출</span></div>
+  <div><b>${won(a.cod)}</b><span>선착불금</span></div>
+ </div>
+ ${a.nounit?`<div class="note" style="margin:0 0 16px">단가가 없는 마감이 ${a.nounit}건 있어요. 연결된 오더가 없어서 그래요. 줄을 눌러 단가를 넣거나 오더를 연결해 주세요.</div>`:''}
+ <div class="bar"><span class="small" style="margin-right:auto">확정한 마감은 잠겨서 수정되지 않아요.</span>${a.n-a.closed?'<button id="closeall">이 달 입력분 전부 확정</button>':''}</div>
+ ${table(['확정','날짜','기사','택배사','대리점','지역','배송','반품','총수량','선착불금','단가','매출','기사 실지급'],
+  r.map(x=>x.c?[`<input type="checkbox" data-close="${esc(x.c.id)}" aria-label="확정"${x.c.closed?' checked':''}>`,md(x.date),esc(x.c.driver),esc(x.c.courier),esc(x.c.agency),esc(x.c.area),won(x.c.dqty),won(x.c.rqty),won(x.c.tqty),won(x.c.cod),fnum(x.c.unit)?won(x.c.unit):'<span class="due">없음</span>',won(amountOf(x.c)),dunitOf(x.c)?won(netOf(x.c)):'<span class="due">단가 없음</span>']
+   :['',md(x.date),esc(x.o.driver),esc(x.o.courier),esc(x.o.agency),esc(x.o.area),'','','<span class="small">예정 '+won(x.o.qty)+'</span>','',won(x.o.unit),`<button class="sm" data-cin="${esc(x.o.id)}" data-d="${x.date}">마감 입력</button>`,'']),
+  [6,7,8,9,10,11,12],['','합계','','','','',won(a.cs.reduce((s,c)=>s+fnum(c.dqty),0)),won(a.cs.reduce((s,c)=>s+fnum(c.rqty),0)),won(a.qty),won(a.cod),'',won(a.sales),won(a.cs.reduce((s,c)=>s+netOf(c),0))],r.map(x=>x.c?'c:'+x.c.id:''))}`;
+}
+function rank(o,lab,unit){const e=Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,8),mx=Math.max(1,...e.map(x=>x[1]));return e.length?`<div class="bars">${e.map(([k,v])=>`<div class="br rk"><span>${esc(k)}</span><span><i style="width:${Math.max(0,v)/mx*100}%"></i></span><span class="v">${won(v)}${unit||''}</span></div>`).join('')}</div>`:`<p class="small">${lab}</p>`}
+function renderSales(){
+ const[Y,M]=mo.split('-').map(Number),ms=[];
+ for(let i=11;i>=0;i--){const d=new Date(Y,M-1-i,1);ms.push(d.getFullYear()+'-'+pad(d.getMonth()+1))}
+ const ag=ms.map(m=>[m,monthAgg(m)]),max=Math.max(1,...ag.map(([,a])=>a.sales));
+ const cur=monthAgg(mo),wait=closeRows(mo).filter(x=>!x.c),exp=wait.reduce((s,x)=>s+fnum(x.o.qty)*fnum(x.o.unit),0);
+ const byC={},byA={},byD={},byDay={};
+ for(const c of cur.cs){byC[grp(c)]=(byC[grp(c)]||0)+amountOf(c);byA[c.area||'(지역 없음)']=(byA[c.area||'(지역 없음)']||0)+amountOf(c);byD[c.driver||'(기사 없음)']=(byD[c.driver||'(기사 없음)']||0)+fnum(c.tqty);byDay[c.date]=(byDay[c.date]||0)+amountOf(c)}
+ const last=new Date(Y,M,0).getDate(),dmax=Math.max(1,...Object.values(byDay));
+ const em='이 달 마감이 없어요';
+ $('view').innerHTML=`<div class="sum">
+  <div class="acc"><b>${won(cur.sales)}</b><span>${M}월 매출 (마감 ${cur.n}건)</span></div>
+  <div><b>${won(cur.qty)}</b><span>총수량</span></div>
+  <div><b>${won(cur.cost)}</b><span>기사 지급 (건당)</span></div>
+  <div><b>${won(cur.profit)}</b><span>이익 (매출 − 기사 지급)</span></div>
+  <div><b class="${wait.length?'due':''}">${won(exp)}</b><span>마감 대기 ${wait.length}건 예상 매출</span></div>
+ </div>
+ <div class="sec"><div class="bar"><h3>${M}월 일별 매출</h3></div>
+  <div class="bars">${Array.from({length:last},(_,i)=>mo+'-'+pad(i+1)).filter(d=>byDay[d]||d<=today()).map(d=>`<div class="br${d===today()?' cur':''}"><span>${md(d)}</span><span><i style="width:${(byDay[d]||0)/dmax*100}%"></i></span><span class="v">${won(byDay[d]||0)}</span></div>`).join('')||'<p class="small">아직 날짜가 없어요</p>'}</div>
+ </div>
+ <div class="sec cols">
+  <div><div class="bar"><h3>택배사·대리점별 매출</h3></div>${rank(byC,em)}</div>
+  <div><div class="bar"><h3>지역별 매출</h3></div>${rank(byA,em)}</div>
+  <div><div class="bar"><h3>기사별 총수량</h3></div>${rank(byD,em,'개')}</div>
+ </div>
+ <div class="sec"><div class="bar"><h3>최근 12개월 매출</h3></div>
+  <div class="bars">${ag.map(([m,a])=>`<div class="br${m===mo?' cur':''}"><span>${m.slice(2).replace('-','.')}</span><span><i style="width:${a.sales/max*100}%"></i></span><span class="v">${won(a.sales)}</span></div>`).join('')}</div>
+ </div>`;
+}
+function renderSettle(){
+ const a=monthAgg(mo),[Y,M]=mo.split('-'),C={},D={};
+ for(const c of a.cs){
+  const g=grp(c),d=c.driver||'(기사 없음)';
+  const x=C[g]=C[g]||{n:0,q:0,s:0,cod:0};x.n++;x.q+=fnum(c.tqty);x.s+=amountOf(c);x.cod+=fnum(c.cod);
+  const y=D[d]=D[d]||{n:0,dq:0,rq:0,q:0,s:0,k:0,cod:0,u:new Set()};y.n++;y.dq+=fnum(c.dqty);y.rq+=fnum(c.rqty);y.q+=fnum(c.tqty);y.s+=amountOf(c);y.k+=damountOf(c);y.cod+=fnum(c.cod);y.u.add(dunitOf(c));
+ }
+ const vat=Math.round(a.sales*.1);
+ const ck=(t,name,f,lab)=>`<input type="checkbox" data-st="${t}|${f}" data-nm="${esc(name)}" aria-label="${esc(name)} ${lab}"${closing(mo,t,name)[f]?' checked':''}>`;
+ const Cs=Object.entries(C).sort((x,y)=>y[1].s-x[1].s),Ds=Object.entries(D).sort((x,y)=>y[1].q-x[1].q);
+ $('view').innerHTML=`<div class="sum">
+  <div class="acc"><b>${won(a.sales)}</b><span>매출 공급가액</span></div>
+  <div><b>${won(vat)}</b><span>부가세 (10%)</span></div>
+  <div><b>${won(a.sales+vat)}</b><span>청구 합계</span></div>
+  <div><b>${won(a.qty)}</b><span>총수량 (${a.n}건)</span></div>
+  <div><b>${won(a.cod)}</b><span>선착불금</span></div>
+ </div>
+ ${a.n&&a.closed<a.n?`<div class="note" style="margin:0 0 16px">확정 전 마감이 ${a.n-a.closed}건 있어요. 마감정보에서 확인하고 확정한 뒤 정산하는 게 안전해요.</div>`:''}
+ <div class="sec"><div class="bar"><h3>${Y}년 ${+M}월 택배사·대리점별 청구</h3><button class="sm" data-cp="1">표 복사</button></div>
+ ${table(['택배사·대리점','배송일','총수량','공급가액','부가세','합계','선착불금','계산서 발행','입금'],Cs.map(([k,v])=>[esc(k),v.n+'일',won(v.q),won(v.s),won(Math.round(v.s*.1)),won(v.s+Math.round(v.s*.1)),won(v.cod),ck('c',k,'billed','계산서 발행'),ck('c',k,'paid','입금')]),[2,3,4,5,6],Cs.length?['합계',a.n+'일',won(a.qty),won(a.sales),won(vat),won(a.sales+vat),won(a.cod),'','']:null)}</div>
+ <div class="sec"><div class="bar"><h3>${Y}년 ${+M}월 기사별 내역</h3><button class="sm" data-cp="1">표 복사</button></div>
+ ${a.nodunit.length?`<div class="note" style="margin:0 0 12px;color:var(--red)">건당 단가가 없는 기사: ${a.nodunit.map(esc).join(', ')}. 기사정보에서 건당 지급 단가를 넣어 주세요.</div>`:''}
+ ${table(['기사','배송일','총수량','건당 단가','지급액','선착불금 공제','실지급액','지급 완료'],Ds.map(([k,v])=>{const u=[...v.u].filter(Boolean);return[esc(k),v.n+'일',won(v.q),u.length===1?won(u[0]):u.length?'여러 단가':'<span class="due">없음</span>',won(v.k),v.cod?'− '+won(v.cod):'0',`<b>${won(v.k-v.cod)}</b>`,ck('d',k,'paid','지급')]}),[2,3,4,5,6],Ds.length?['합계',a.n+'일',won(a.qty),'',won(a.cost),a.cod?'− '+won(a.cod):'0',won(a.cost-a.cod),'']:null)}</div>
+ <div class="note">매출은 총수량(배송 + 반품) × 단가로 계산했어요. 기사 지급액은 총수량 × 기사 건당 단가예요. 건당 단가는 기본으로 전업은 원청단가에서 수수료 10%를 뺀 값, 프리는 원청단가에서 100원을 뺀 값이에요. 기사정보에서 기사마다, 마감이나 오더에서 건마다 바꿀 수 있어요. 기사가 받은 선착불금을 빼서 실지급액을 계산해요. 부가세는 공급가의 10%로 단순 계산했어요. 신고 전에 세무사 확인을 받으세요. '입금'을 체크하면 그 택배사·대리점의 이 달 마감이 모두 입금 처리돼요.</div>`;
+}
+
+/* ---------- 그리기 ---------- */
+function render(){
+ header();
+ for(const a of document.querySelectorAll('#tabs a'))a.toggleAttribute('aria-current',a.hash==='#'+tab);
+ $('vt').textContent=TITLE[tab];
+ $('mo').style.display=['calendar','drivers','closing','sales','settle'].includes(tab)?'':'none';$('mo').value=mo;
+ $('day').style.display=tab==='dispatch'?'':'none';$('day').value=day;
+ $('q').style.display=['orders','dispatch','calendar','drivers','closing'].includes(tab)?'':'none';
+ $('paste').style.display=['orders','dispatch','closing','drivers'].includes(tab)?'':'none';
+ $('add').style.display=['orders','drivers','closing'].includes(tab)?'':'none';
+ $('up').style.display=['orders','drivers','closing'].includes(tab)?'':'none';
+ $('down').style.display=dl?'':'none';
+ $('copy').style.display=tab==='settle'?'none':'';
+ $('smsall').style.display=tab==='dispatch'?'':'none';
+ const ch={orders:['전체',...OST],closing:['전체','마감 대기','입력완료','단가 없음'],drivers:S.drivers.length?['전체',...teams(),'빨간날 배송']:[],calendar:S.drivers.length?['전체','배차 있는 기사만',...teams(),'빨간날 배송']:[]}[tab]||[];
+ $('chips').innerHTML=ch.map(c=>`<button aria-pressed="${c===filter}" data-f="${c}">${c}</button>`).join('');
+ if(mode==='loading'){$('view').innerHTML='<div class="empty">불러오는 중…</div>';return}
+ const fe=document.activeElement,fid=fe?.dataset?.assign,fv=fe?.value;
+ ({orders:renderOrders,dispatch:renderDispatch,calendar:renderCalendar,drivers:renderDrivers,closing:renderClosing,sales:renderSales,settle:renderSettle})[tab]();
+ if(fid){const el=document.querySelector(`input[data-assign="${CSS.escape(fid)}"]`);if(el){el.value=fv;el.focus()}}
+}
+
+/* ---------- 입력창 ---------- */
+const F={
+ orders:{t:'오더',f:[['no','오더번호'],['courier','택배사'],['agency','요청 대리점'],['area','배송지역'],['start','배송 시작일','date'],['end','배송 종료일','date'],['time','입차시간'],['helper','하차알바','helper'],['qty','일수량 (개)','money'],['unit','단가 (원, 부가세 별도)','money'],['dunit','기사 건당 단가 (비우면 기사 지급 기준)','money'],['driver','배송기사','driver'],['terminal','터미널 주소','wide'],['status','상태','ostat'],['note','특이사항','area']]},
+ closes:{t:'마감',f:[['date','배송날짜','date'],['driver','배송기사','driver'],['courier','택배사'],['agency','요청 대리점'],['area','배송지역'],['orderId','연결 오더','order'],['dqty','배송수량','money'],['rqty','반품수량','money'],['tqty','총수량','money'],['cod','선착불금 (원)','money'],['unit','단가 (원)','money'],['dunit','기사 건당 단가 (비우면 기사 지급 기준)','money'],['amount','매출','calc'],['net','기사 실지급 (지급 − 선착불금)','calc'],['memo','메모','area']]},
+ drivers:{t:'기사',f:[['name','이름'],['phone','연락처','tel'],['region','지역'],['kind','고용형태','kind'],['team','팀','team'],['holiday','빨간날(공휴일) 배송','holiday'],['off','휴무','off'],['payType','지급 방식','payType'],['payVal','지급 기준값 (% 또는 원)','money'],['cap','배송가능수량','money'],['ddays','배차일','money'],['seg','구간','money'],['plate','차량번호'],['car','차종·톤수'],['bank','지급 계좌 (은행·예금주)'],['memo','메모','area']]}
+};
+const OPT={helper:['있음','없음',''],ostat:['미배차','배차완료','완료','취소'],kind:['전업','프리','용차','지입','직영'],off:['','휴무','장기휴무'],holiday:['','가능'],payType:['수수료%','단가 차감','고정 단가']};
+function field([k,l,t],val){
+ const id='f_'+k,v=esc(val??'');
+ if(t==='area')return`<label class="full">${l}<textarea id="${id}">${v}</textarea></label>`;
+ if(t==='team'){const ts=[...new Set(['전업','프리 1팀','프리 2팀','프리 3팀','프리 4팀','프리 5팀',...S.drivers.map(d=>d.team).filter(Boolean),val||''])];return`<label>${l}<select id="${id}">${ts.map(o=>`<option value="${esc(o)}"${o===(val??'')?' selected':''}>${esc(o||'(팀 없음)')}</option>`).join('')}</select></label>`}
+ if(OPT[t])return`<label>${l}<select id="${id}">${OPT[t].map(o=>`<option value="${o}"${o===(val??'')?' selected':''}>${o||(t==='off'?'(없음)':t==='holiday'?'아니오':'(모름)')}</option>`).join('')}</select></label>`;
+ if(t==='driver')return`<label>${l}<input id="${id}" list="drl" value="${v}" autocomplete="off"></label>`;
+ if(t==='order'){const os=S.orders.filter(o=>ost(o)!=='취소').sort((a,b)=>oStart(b).localeCompare(oStart(a)));return`<label class="full">${l}<select id="${id}"><option value="">(연결 안 함)</option>${os.map(o=>`<option value="${esc(o.id)}"${o.id===val?' selected':''}>${esc([o.no,o.courier,o.agency,o.area,period(o),o.driver].filter(Boolean).join(' · '))}</option>`).join('')}</select></label>`}
+ if(t==='calc')return`<label>${l}<input id="${id}" readonly tabindex="-1" value="${won(val)}"></label>`;
+ return`<label${t==='wide'?' class="full"':''}>${l}<input id="${id}" type="${t==='date'?'date':t==='tel'?'tel':'text'}"${t==='money'?' inputmode="numeric"':''} value="${t==='money'&&val!==''&&val!=null?won(val):v}"></label>`;
+}
+function nextNo(d){const p='DY'+String(d||today()).replace(/-/g,'').slice(2)+'-';let n=1;while(S.orders.some(x=>x.no===p+pad(n)))n++;return p+pad(n)}
+function open(c,o,pre){
+ const base=o?{...o}:{id:uid(),...(c==='orders'?{no:nextNo(today()),start:today(),end:today(),status:'미배차',helper:''}:c==='closes'?{date:today()}:{kind:'전업',team:'전업'}),...pre};
+ if(c==='orders'){base.start=oStart(base);base.end=oEnd(base);base.status=ost(base)}
+ if(c==='drivers'){const r=payRule(base)||defRule(base.kind);base.payType=r.t;base.payVal=r.v}
+ edit={c,o:base,isNew:!o};
+ $('dt').textContent=(o?F[c].t+' 수정':'새 '+F[c].t);
+ const lock=c==='closes'&&base.closed;
+ $('dnote').textContent=lock?'확정된 마감이에요. 고치려면 마감정보에서 확정 체크를 풀어 주세요.':c==='closes'&&!o&&base.orderId?'연결된 오더에서 단가를 가져왔어요. 수량을 넣으세요.':'';
+ $('dnote').style.color=lock?'var(--red)':'var(--mut)';
+ $('fields').innerHTML=F[c].f.map(f=>field(f,base[f[0]])).join('');
+ for(const el of $('fields').querySelectorAll('input,select,textarea'))if(!el.readOnly)el.disabled=!!lock;
+ $('saveb').style.display=lock?'none':'';
+ $('delb').style.visibility=o&&!lock?'visible':'hidden';
+ $('delb').dataset.sure='';$('delb').textContent='삭제';
+ $('ov').classList.add('on');recalc();
+ if(!lock)$('fields').querySelector('input:not([readonly]),select,textarea')?.focus();
+}
+function close(){edit=null;$('ov').classList.remove('on')}
+const fv=k=>$('f_'+k)?.value??'';
+function recalc(){if(edit?.c==='closes'&&$('f_amount')){const tq=fv('tqty')!==''?fnum(fv('tqty')):fnum(fv('dqty'))+fnum(fv('rqty'));$('f_amount').value=won(tq*fnum(fv('unit')));const du=dunitOf({dunit:fv('dunit'),orderId:fv('orderId'),driver:fv('driver')});$('f_net').value=du?won(tq*du-fnum(fv('cod'))):'기사 단가 없음'}}
+function collect(){
+ const o={...edit.o};
+ for(const[k,,t]of F[edit.c].f){const el=$('f_'+k);if(!el||t==='calc')continue;const v=el.value.trim();o[k]=t==='money'?(v===''?'':fnum(v)):v}
+ if(edit.c==='closes'){if(o.tqty===''||o.tqty==null)o.tqty=fnum(o.dqty)+fnum(o.rqty);o.amount=amountOf(o)}
+ if(edit.c==='orders'){if(o.end&&o.start&&o.end<o.start)o.end=o.start;if(o.status!=='취소'&&o.status!=='완료')o.status=o.driver?'배차완료':'미배차'}
+ return o;
+}
+$('fields').addEventListener('input',recalc);
+$('fields').addEventListener('change',e=>{
+ if(e.target.id==='f_orderId'){const o=S.orders.find(x=>x.id===e.target.value);if(o){for(const k of['courier','agency','area','driver'])if($('f_'+k)&&!$('f_'+k).value)$('f_'+k).value=o[k]||'';$('f_unit').value=won(o.unit);if(o.dunit)$('f_dunit').value=won(o.dunit)}}
+ if(e.target.id==='f_kind'&&edit?.c==='drivers'){const r=defRule(e.target.value);$('f_payType').value=r.t;$('f_payVal').value=won(r.v);if(e.target.value==='전업')$('f_team').value='전업';else if($('f_team').value==='전업')$('f_team').value='프리 1팀'}
+ if(e.target.id==='f_status'&&edit?.c==='orders'&&e.target.value==='미배차'&&$('f_driver'))$('f_driver').value='';
+ recalc();
+});
+$('dlg').addEventListener('submit',async e=>{
+ e.preventDefault();if(!edit)return;
+ const o=collect(),{c}=edit;
+ if(c==='closes'&&!o.orderId){const m=matchOrder(o);if(m){o.orderId=m.id;if(!fnum(o.unit))o.unit=fnum(m.unit);if(!fnum(o.dunit)&&m.dunit)o.dunit=fnum(m.dunit);o.amount=amountOf(o)}}
+ try{await put(c,o)}catch(er){return}
+ const nd=(c==='orders'||c==='closes')?await ensureDriver(o.driver):false;
+ close();toast(F[c].t+' 저장했어요'+(nd?` · 새 기사 ${o.driver}님을 기사정보에 추가했어요`:''),null);
+});
+$('cancel').onclick=close;
+for(const id of['ov','pov','sov'])$(id).addEventListener('click',e=>{if(e.target.id===id)$(id).classList.remove('on'),id==='ov'&&(edit=null)});
+addEventListener('keydown',e=>{if(e.key==='Escape'){close();$('pov').classList.remove('on');$('sov').classList.remove('on')}});
+$('delb').onclick=async()=>{
+ if($('delb').dataset.sure!=='1'){$('delb').dataset.sure='1';$('delb').textContent='한 번 더 누르면 삭제';return}
+ const{c,o}=edit,old=S[c].find(x=>x.id===o.id);
+ try{await del(c,o.id)}catch(er){return}
+ close();toast(F[c].t+' 삭제했어요',old?()=>put(c,old):null);
+};
+
+/* ---------- 글 읽기 ---------- */
+const KEYS=[[/기사단가|지급단가/,'dunit'],[/배송가능/,'cap'],[/배차일/,'ddays'],[/^구간/,'seg'],[/고용형태|^구분|^형태/,'kind'],[/^팀/,'team'],[/빨간날|공휴일|휴일배송|^휴일/,'holiday'],[/휴무/,'off'],[/지급방식/,'payType'],[/지급기준|지급값|공제값/,'payVal'],[/총수량|합계수량/,'tqty'],[/배송수량|배송개수/,'dqty'],[/반품/,'rqty'],[/일수량|일물량|^수량|^물량/,'qty'],[/선착불|선불|착불/,'cod'],[/배송기사|기사명|기사이름|^기사$|^성명|^이름/,'driver'],[/시작일|시작/,'start'],[/종료일|종료|마지막/,'end'],[/배송날짜|배송일|날짜|기간|일자/,'date'],[/택배사/,'courier'],[/대리점/,'agency'],[/하차/,'helper'],[/입차/,'time'],[/지역|배송지|구역/,'area'],[/단가/,'unit'],[/터미널|타미널/,'terminal'],[/특이|비고|메모/,'note'],[/연락처|전화|휴대/,'phone'],[/차량/,'plate'],[/오더번호/,'no'],[/상태/,'status']];
+const keyOf=h=>{const k=String(h??'').replace(/\s|\(.*?\)|:/g,'');for(const[re,f]of KEYS)if(re.test(k))return f;return null};
+const now=new Date();
+function oneDate(s,ref){
+ if(s instanceof Date)return ds(s);
+ s=String(s??'').trim();if(!s)return'';
+ let m=s.match(/(\d{4})\s*[.\-/년]\s*(\d{1,2})\s*[.\-/월]\s*(\d{1,2})/);
+ if(m)return m[1]+'-'+pad(m[2])+'-'+pad(m[3]);
+ m=s.match(/(\d{1,2})\s*[.\-/월]\s*(\d{1,2})/);
+ let mm,dd;if(m){mm=+m[1];dd=+m[2]}else if(ref&&(m=s.match(/^(\d{1,2})\s*일?$/))){mm=+ref.slice(5,7);dd=+m[1]}else if(/^\d{5}$/.test(s)){return ds(new Date(Date.UTC(1899,11,30)+(+s)*864e5+new Date().getTimezoneOffset()*6e4))}else return'';
+ if(mm<1||mm>12||dd<1||dd>31)return'';
+ let y=now.getFullYear();const cm=now.getMonth()+1;if(mm-cm>6)y--;else if(cm-mm>6)y++;
+ return y+'-'+pad(mm)+'-'+pad(dd);
+}
+function dates(s){
+ if(s instanceof Date){const d=ds(s);return[d,d]}
+ const p=String(s??'').split(/~|∼|〜|부터|에서/);const a=oneDate(p[0]);const b=p[1]!=null?oneDate(p[1].replace(/까지/,''),a):a;
+ return[a,b&&b>=a?b:a];
+}
+function toItem(o,hint){
+ const has=k=>o[k]!=null&&String(o[k]).trim()!=='';
+ const type=hint||(has('tqty')||has('dqty')||has('rqty')||has('cod')?'close':'order');
+ const v=k=>has(k)?(o[k] instanceof Date?ds(o[k]):String(o[k]).trim()):'';
+ if(type==='close'){
+  const date=has('date')?dates(o.date)[0]:has('start')?oneDate(o.start):'';
+  const c={id:uid(),date,driver:v('driver'),courier:v('courier'),agency:v('agency'),area:v('area'),dqty:has('dqty')?fnum(o.dqty):'',rqty:has('rqty')?fnum(o.rqty):0,tqty:has('tqty')?fnum(o.tqty):'',cod:has('cod')?fnum(o.cod):0,unit:has('unit')?fnum(o.unit):'',dunit:has('dunit')?fnum(o.dunit):'',memo:v('note'),raw:o._raw||''};
+  if(c.tqty==='')c.tqty=fnum(c.dqty)+fnum(c.rqty);
+  return{type,o:c};
+ }
+ let[s,e]=has('date')?dates(o.date):['',''];if(has('start'))s=oneDate(o.start);if(has('end'))e=oneDate(o.end,s);if(!e)e=s;
+ const ord={id:uid(),no:v('no'),start:s,end:e,courier:v('courier'),agency:v('agency'),area:v('area'),time:v('time'),helper:v('helper').replace(/\s/g,''),qty:has('qty')?fnum(o.qty):'',unit:has('unit')?fnum(o.unit):'',dunit:has('dunit')?fnum(o.dunit):'',terminal:v('terminal'),note:v('note'),driver:v('driver'),raw:o._raw||'',created:today()};
+ if(/있/.test(ord.helper))ord.helper='있음';else if(/없/.test(ord.helper))ord.helper='없음';
+ if(/부가세\s*별도|vat\s*별도/i.test(String(o.unit||'')))ord.vat='별도';else if(/포함/.test(String(o.unit||'')))ord.vat='포함';
+ ord.status=ord.driver?'배차완료':'미배차';
+ return{type:'order',o:ord};
+}
+function parseText(t){
+ const out=[];let cur=null,hint=null,raw=[];
+ const flush=()=>{if(cur&&Object.keys(cur).length>=2){cur._raw=raw.join('\n');out.push(toItem(cur,hint))}cur=null;raw=[];hint=null};
+ for(const line of String(t).split(/\r?\n/)){
+  const L=line.trim();if(!L)continue;
+  const i=L.search(/[:：]/);
+  if(i<0){if(/오더\s*마감|마감/.test(L)){flush();hint='close'}else if(/오더\s*요청|요청|오더/.test(L)){flush();hint='order'}continue}
+  const k=keyOf(L.slice(0,i)),val=L.slice(i+1).trim();
+  if(!k)continue;
+  if(cur&&cur[k]!=null){flush()}
+  if(!cur)cur={};
+  cur[k]=val;raw.push(L);
+ }
+ flush();
+ return out;
+}
+
+/* ---------- 미리보기 & 등록 ---------- */
+const LB={no:'오더번호',start:'시작일',end:'종료일',courier:'택배사',agency:'대리점',area:'배송지역',time:'입차',helper:'하차알바',qty:'일수량',unit:'단가',dunit:'기사 단가',terminal:'터미널',note:'특이사항',driver:'기사',date:'배송날짜',dqty:'배송수량',rqty:'반품수량',tqty:'총수량',cod:'선착불금'};
+const SHOW={order:['start','end','courier','agency','area','qty','unit','time','helper','terminal','note','driver'],close:['date','driver','courier','agency','area','dqty','rqty','tqty','cod']};
+function prepare(items){
+ for(const it of items){
+  if(it.type==='close'){
+   const ex=S.closes.find(c=>c.date===it.o.date&&c.driver===it.o.driver&&nz(c.courier)===nz(it.o.courier)&&nz(c.area)===nz(it.o.area));
+   if(ex){it.dup=ex;it.o.id=ex.id;it.o.closed=ex.closed}
+   const m=matchOrder(it.o);it.m=m;
+   if(m){it.o.orderId=m.id;if(it.o.unit==='')it.o.unit=fnum(m.unit);if(it.o.dunit===''&&m.dunit)it.o.dunit=fnum(m.dunit);if(!it.o.agency&&m.agency)it.o.agency=m.agency}
+  }else{
+   const ex=S.orders.find(o=>nz(o.courier)===nz(it.o.courier)&&nz(o.area)===nz(it.o.area)&&oStart(o)===it.o.start&&ost(o)!=='취소');
+   if(ex){it.dup=ex;it.o.id=ex.id;it.o.no=ex.no;if(!it.o.driver)it.o.driver=ex.driver||'';it.o.status=it.o.driver?'배차완료':'미배차'}
+  }
+ }
+ return items;
+}
+function showPreview(items,src){
+ pitems=items;
+ $('pcount').textContent=items.length?`${src} ${items.length}건을 읽었어요`:($('pt').value.trim()?'읽을 수 있는 항목이 없어요. "항목: 값" 형식인지 확인해 주세요.':'');
+ $('pvw').innerHTML=items.map((it,i)=>{
+  const o=it.o,f=SHOW[it.type];
+  const val=k=>['qty','unit','dqty','rqty','tqty','cod','dunit'].includes(k)&&o[k]!==''?won(o[k]):k==='start'||k==='end'||k==='date'?(o[k]||'<span class="due">날짜 못 읽음</span>'):esc(o[k]);
+  let w='';
+  if(it.type==='close'){
+   w=it.m?`<div class="small">연결 오더: ${esc([it.m.no,it.m.courier,it.m.area,period(it.m)].join(' · '))} · 단가 ${won(o.unit)}원 → 매출 ${won(fnum(o.tqty)*fnum(o.unit))}원</div>`
+    :`<div class="warn">연결할 오더가 없어요. 단가를 넣어 주세요<input data-pu="${i}" inputmode="numeric" placeholder="단가 (원)" value="${o.unit===''?'':won(o.unit)}" aria-label="단가"></div>`;
+   if(it.dup)w+=`<div class="small">${it.dup.closed?'<span class="due">이미 확정된 마감이라 건너뛰어요</span>':'같은 날·같은 기사 마감이 이미 있어서 새 내용으로 바꿔요'}</div>`;
+  }else{
+   if(it.dup)w=`<div class="small">같은 오더(${esc(it.dup.no)})가 이미 있어서 새 내용으로 바꿔요</div>`;
+   if(!o.start)w+=`<div class="warn">배송날짜를 읽지 못했어요. 등록 뒤 줄을 눌러 고쳐 주세요.</div>`;
+  }
+  return`<div class="pv"><h4><span class="st ${it.type==='close'?'k':'r'}">${it.type==='close'?'오더마감':'오더요청'}</span>${it.type==='order'?(o.driver?'배차완료로 등록':'미배차로 등록'):''}</h4><dl>${f.filter(k=>o[k]!==''&&o[k]!=null||k==='start'||k==='date').map(k=>`<div><dt>${LB[k]}</dt><dd>${val(k)}</dd></div>`).join('')}</dl>${w}</div>`;
+ }).join('');
+ $('psave').disabled=!items.length;
+}
+function parseDrivers(t){
+ const L=String(t).split(/\r?\n/).map(x=>x.replace(/\u00a0/g,' ').trim()).filter(Boolean),out=[],K=/^(전업|프리|용차|지입|직영)$/;
+ const nums=s=>{const t=String(s||'').split(/\t+|\s+/);const v=x=>x==null||/^[—\-]?$/.test(x)?'':fnum(x);return[v(t[0]),v(t[1]),v(t[2])]};
+ const mk=(nm,region,kind,team,ns)=>{let off='',holiday='';const m=nm.match(/\((휴일|빨간날|휴무|장기휴무)\)/);if(m){if(/휴일|빨간날/.test(m[1]))holiday='가능';else off=m[1];nm=nm.replace(m[0],'').trim()}out.push({name:nm,region,kind,team,cap:ns[0],ddays:ns[1],seg:ns[2],off,holiday})};
+ for(let i=0;i<L.length;i++){
+  const tk=L[i].split(/\t+/).map(x=>x.trim()).filter(Boolean);
+  if(tk.length>=4&&K.test(tk[2])&&!/^[—\-\d]/.test(tk[0])){const rest=tk.slice(4).join('\t');mk(tk[0],tk[1],tk[2],tk[3],nums(rest));continue}
+  const m=(L[i+1]||'').match(/^(\S+)\s+(전업|프리|용차|지입|직영)$/);
+  if(!m||/\t/.test(L[i])||L[i].length>20||/👥|^색|명$/.test(L[i]))continue;
+  let team=L[i+2]||'',nl=L[i+3]||'';
+  if(/^[—\-\d]/.test(team)){nl=team;team=''}
+  mk(L[i],m[1],m[2],team,/^[—\-\d]/.test(nl)?nums(nl):['','','']);
+  i+=1;
+ }
+ return out;
+}
+let pmode='ops';
+function showDrivers(items){
+ pitems=items;
+ $('pcount').textContent=items.length?`기사 ${items.length}명을 읽었어요`:($('pt').value.trim()?'기사 명단을 읽지 못했어요. 이름 다음 줄에 "지역 전업/프리"가 있어야 해요.':'');
+ $('pvw').innerHTML=items.length?`<div class="pv"><div class="scroll"><table><thead><tr><th>이름</th><th>지역</th><th>형태</th><th>팀</th><th class="n">배송가능수량</th><th class="n">배차일</th><th class="n">구간</th><th>빨간날</th><th>휴무</th><th>등록</th></tr></thead><tbody>${items.map(d=>`<tr><td>${esc(d.name)}</td><td>${esc(d.region)}</td><td>${esc(d.kind)}</td><td>${esc(d.team)}</td><td class="n">${d.cap===''?'—':won(d.cap)}</td><td class="n">${won(d.ddays)}</td><td class="n">${won(d.seg)}</td><td>${d.holiday?'배송':''}</td><td>${esc(d.off)}</td><td>${S.drivers.some(x=>x.name===d.name)?'정보 갱신':'새로 추가'}</td></tr>`).join('')}</tbody></table></div></div>`:'';
+ $('psave').disabled=!items.length;
+}
+let ptm;
+$('pt').addEventListener('input',()=>{clearTimeout(ptm);ptm=setTimeout(()=>pmode==='drivers'?showDrivers(parseDrivers($('pt').value)):showPreview(prepare(parseText($('pt').value)),'글에서'),250)});
+$('pvw').addEventListener('input',e=>{const i=e.target.dataset.pu;if(i!=null&&pitems[i])pitems[i].o.unit=fnum(e.target.value)});
+$('paste').onclick=()=>{pmode=tab==='drivers'?'drivers':'ops';$('pth').textContent=pmode==='drivers'?'기사 명단 붙여넣기':'붙여넣기 등록';$('pt').value='';pmode==='drivers'?showDrivers([]):showPreview([],'');$('pov').classList.add('on');$('pt').focus()};
+$('pcancel').onclick=()=>$('pov').classList.remove('on');
+$('pex').onclick=()=>{$('pt').value=pmode==='drivers'?`👥 전업2명
+		
+김강훈
+남양주	전업	
+전업
+—	24	1	휴무 지정	수정 삭제
+		
+박환성(휴일)
+용인	프리	
+프리 5팀
+—	0	0	휴무 지정	수정 삭제`:`오더요청
+배송날짜(기간): 12/22 ~12/26
+택배사: 한진
+하차알바여부: 있음
+입차시간: 07시(자율)
+배송지역: 서울 관악구 서원동
+일수량: 250개 정도
+단가: 1500원(부가세별도)
+타미널주소: 서울 금천구 가산디지털2로 83
+특이사항: 별도사번생성
+
+오더마감
+배송기사 : 박우영
+배송날짜 : 12월18일
+택배사 : 로젠
+요청대리점 : 남시흥
+배송지역 : 거모동
+배송수량 : 164개
+반품수량 : 2개
+총 수 량 : 166개
+선착불금 : 67000원`;$('pt').dispatchEvent(new Event('input'))};
+$('psave').onclick=async()=>{
+ $('psave').disabled=true;
+ if(pmode==='drivers'){let a=0,u=0;for(const d of pitems){const ex=S.drivers.find(x=>x.name===d.name);const o=ex?{...ex,...d}:{id:uid(),phone:'',plate:'',car:'',bank:'',memo:'',dunit:'',...d};if(!ex)S.drivers.push(o);try{await put('drivers',o)}catch(er){break}ex?u++:a++}$('pov').classList.remove('on');toast(`기사 ${a}명 추가`+(u?`, ${u}명 정보 갱신`:'')+'했어요',null);return}
+ let no=0,nc=0,skip=0;const nds=new Set();
+ for(const it of pitems){
+  const o={...it.o};
+  try{
+   if(it.type==='close'){
+    if(it.dup?.closed){skip++;continue}
+    o.amount=amountOf(o);await put('closes',o);nc++;
+   }else{
+    if(!o.no)o.no=nextNo(o.start||today());
+    if(it.dup)Object.assign(o,{...it.dup,...Object.fromEntries(Object.entries(o).filter(([k,v])=>v!==''&&v!=null))});
+    S.orders.push(o);await put('orders',o);no++;
+   }
+   if(await ensureDriver(o.driver))nds.add(o.driver);
+  }catch(er){break}
+ }
+ $('pov').classList.remove('on');
+ toast([no?`오더 ${no}건`:'',nc?`마감 ${nc}건`:''].filter(Boolean).join(', ')+' 등록했어요'+(skip?` · 확정된 마감 ${skip}건은 건너뜀`:'')+(nds.size?` · 새 기사 ${nds.size}명 추가`:''),null);
+};
+
+/* ---------- 엑셀 ---------- */
+let xp=null;
+const needX=()=>xp||(xp=new Promise((ok,no)=>{if(window.XLSX)return ok(window.XLSX);const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=()=>ok(window.XLSX);s.onerror=()=>{xp=null;no(new Error('엑셀 도구를 불러오지 못했어요'))};document.head.appendChild(s)}));
+$('up').onclick=()=>$('file').click();
+$('file').addEventListener('change',async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{
+  const X=await needX(),wb=X.read(await f.arrayBuffer(),{type:'array',cellDates:true});
+  const items=[];
+  for(const sn of wb.SheetNames){
+   const rows=X.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:''});
+   const hi=rows.findIndex(r=>r.filter(c=>keyOf(c)).length>=2);if(hi<0)continue;
+   const keys=rows[hi].map(keyOf);
+   if(tab==='drivers'||/기사/.test(sn)&&!keys.includes('tqty')&&!keys.includes('courier')){
+    let n=0;for(const r of rows.slice(hi+1)){const nm=String(r[keys.indexOf('driver')]??'').trim();if(!nm)continue;const ex=S.drivers.find(d=>d.name===nm)||{id:uid(),name:nm,kind:'용차'};const o={...ex};keys.forEach((k,i)=>{if(k&&k!=='driver'&&r[i]!==''){const kk=k==='unit'?'dunit':k==='area'?'region':k;o[kk]=['dunit','cap','ddays','seg','payVal'].includes(kk)?(/^\s*[—-]?\s*$/.test(String(r[i]))?'':fnum(r[i])):String(r[i]).trim()}});await put('drivers',o);n++}
+    if(n)toast(`기사 ${n}명을 올렸어요`,null);continue;
+   }
+   const hint=/마감/.test(sn)||keys.includes('tqty')||keys.includes('dqty')?'close':/오더|요청/.test(sn)?'order':null;
+   for(const r of rows.slice(hi+1)){const o={};keys.forEach((k,i)=>{if(k&&r[i]!=='')o[k]=r[i]});if(Object.keys(o).length>=2)items.push(toItem(o,hint))}
+  }
+  if(items.length){$('pt').value='';showPreview(prepare(items),`엑셀(${f.name})에서`);$('pov').classList.add('on')}
+  else if(tab!=='drivers')toast('엑셀에서 읽을 수 있는 줄이 없어요. 첫 줄에 택배사·배송지역·배송날짜 같은 제목이 있어야 해요',null);
+ }catch(er){toast(er.message||'엑셀을 읽지 못했어요',null)}
+});
+$('down').onclick=async()=>{
+ if(!dl)return;
+ try{
+  const X=await needX(),wb=X.utils.book_new(),add=(n,a)=>X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet(a),n);
+  add('오더정보',[['오더번호','배송시작일','배송종료일','택배사','요청대리점','배송지역','입차시간','하차알바','일수량','단가','기사단가','배송기사','상태','터미널주소','특이사항'],...S.orders.slice().sort((a,b)=>oStart(a).localeCompare(oStart(b))).map(o=>[o.no,oStart(o),oEnd(o),o.courier,o.agency,o.area,o.time,o.helper,fnum(o.qty),fnum(o.unit),fnum(o.dunit)||'',o.driver,ost(o),o.terminal,o.note])]);
+  add('마감정보 '+mo,[['배송날짜','배송기사','택배사','요청대리점','배송지역','배송수량','반품수량','총수량','선착불금','단가','매출','기사단가','기사지급','실지급','확정','입금'],...S.closes.filter(c=>String(c.date).slice(0,7)===mo).sort((a,b)=>a.date.localeCompare(b.date)).map(c=>[c.date,c.driver,c.courier,c.agency,c.area,fnum(c.dqty),fnum(c.rqty),fnum(c.tqty),fnum(c.cod),fnum(c.unit),amountOf(c),dunitOf(c)||'',damountOf(c)||'',netOf(c),c.closed?'O':'',c.paid?'O':''])]);
+  const a=monthAgg(mo),C={},D={};
+  for(const c of a.cs){const g=grp(c);(C[g]=C[g]||[0,0,0,0]);C[g][0]++;C[g][1]+=fnum(c.tqty);C[g][2]+=amountOf(c);C[g][3]+=fnum(c.cod);const d=c.driver||'';(D[d]=D[d]||[0,0,0,0,0]);D[d][0]++;D[d][1]+=fnum(c.tqty);D[d][2]+=amountOf(c);D[d][3]+=damountOf(c);D[d][4]+=fnum(c.cod)}
+  add('정산 '+mo,[['택배사·대리점','배송일','총수량','공급가액','부가세','합계','선착불금'],...Object.entries(C).map(([k,v])=>[k,v[0],v[1],v[2],Math.round(v[2]*.1),v[2]+Math.round(v[2]*.1),v[3]]),[],['기사','배송일','총수량','매출','기사지급','선착불금','실지급'],...Object.entries(D).map(([k,v])=>[k,...v,v[3]-v[4]])]);
+  {const{days,cell}=calData(mo);add('월간배차표 '+mo,[['팀','기사',...days.map(x=>x.i+'('+'일월화수목금토'[x.w]+')'),'배차일'],...S.drivers.slice().sort((a,b)=>teams().indexOf(a.team||'(팀 없음)')-teams().indexOf(b.team||'(팀 없음)')).map(d=>{let n=0;const r=days.map(x=>{const{os,cs}=cell(d.name,x.d);if(!os.length&&!cs.length)return'';n++;return os.length?os.map(o=>o.area).join('/'):cs.map(c=>c.area).join('/')});return[d.team,d.name,...r,n]})])}
+  add('기사정보',[['기사명','연락처','지역','고용형태','팀','빨간날배송','휴무','지급방식','지급기준값','배송가능수량','배차일','구간','차량번호','차종','지급계좌','메모'],...S.drivers.map(d=>{const r=payRule(d);return[d.name,d.phone,d.region,d.kind,d.team,d.holiday,d.off,r.t,r.v,d.cap??'',d.ddays??'',d.seg??'',d.plate,d.car,d.bank,d.memo]})]);
+  const out=X.write(wb,{bookType:'xlsx',type:'array'});
+  await dl.save({filename:`DY오더관리_${mo}.xlsx`,data:new Uint8Array(out)});
+  toast('엑셀 파일을 저장했어요',null);
+ }catch(er){if(er?.code==='declined')return;toast(er?.code==='host_unavailable'?'이 앱에서는 저장할 수 없어요. 컴퓨터 브라우저에서 열어 주세요':(er?.message||'엑셀을 만들지 못했어요'),null)}
+};
+
+/* ---------- 기사 문자 ---------- */
+const WK='일월화수목금토';
+const mdw=s=>{if(!s)return'';const[y,m,d]=s.split('-').map(Number);return md(s)+'('+WK[new Date(y,m-1,d).getDay()]+')'};
+function smsText(name,os){
+ const L=['[DY 배차 안내]',`${name} 기사님, 배차 안내드립니다.`];
+ for(const o of os){
+  L.push('',`▶ ${mdw(oStart(o))}${oEnd(o)!==oStart(o)?' ~ '+mdw(oEnd(o)):''}`);
+  const f=[['택배사',o.courier],['대리점',o.agency],['배송지역',o.area],['입차시간',o.time],['터미널',o.terminal],['일수량',fnum(o.qty)?won(o.qty)+'개':''],['하차알바',o.helper],['특이사항',o.note]];
+  for(const[k,v]of f)if(String(v||'').trim())L.push(`${k}: ${String(v).trim()}`);
+ }
+ L.push('','확인 후 회신 부탁드립니다. 감사합니다.');
+ return L.join('\n');
+}
+let sgroups=[];
+function openSms(ids,title){
+ const by={};
+ for(const id of ids){const o=S.orders.find(x=>x.id===id);if(o&&o.driver)(by[o.driver]=by[o.driver]||[]).push(o)}
+ sgroups=Object.entries(by).map(([n,os])=>({n,os:os.sort((a,b)=>oStart(a).localeCompare(oStart(b)))}));
+ $('sth').textContent=title;
+ $('snote').textContent=sgroups.length?'문구는 고쳐서 보내도 돼요. 「복사」 후 문자·카톡에 붙여넣거나, 휴대폰에서는 「문자 앱 열기」를 누르세요. 보내는 건 직접 하시고, 누른 오더에는 ✓ 표시가 남아요.':'배차된 오더가 없어요.';
+ $('slist').innerHTML=sgroups.map((g,i)=>{const d=S.drivers.find(x=>x.name===g.n)||{},sent=g.os.filter(o=>o.smsAt).map(o=>o.smsAt);return`<div class="smsc" data-i="${i}"><h3>${esc(g.n)} <span class="small">${esc([d.team,d.region].filter(Boolean).join(' · '))} · 오더 ${g.os.length}건</span>${sent.length?` <span class="st k">보냄 ${esc(sent.sort().pop().slice(5).replace('-','/').replace('T',' '))}</span>`:''}</h3>
+  <label>연락처<input class="sph" type="tel" value="${esc(d.phone||'')}" placeholder="010-0000-0000 (넣으면 기사정보에 저장)"></label>
+  <label>보낼 문구<textarea class="stx">${esc(smsText(g.n,g.os))}</textarea></label>
+  <div class="acts"><button type="button" class="pri scp">복사</button><a class="btn sgo" href="#" target="_top">문자 앱 열기</a></div></div>`}).join('');
+ $('sov').classList.add('on');
+}
+async function markSent(i){
+ const g=sgroups[i];if(!g)return;const n=new Date(),at=today()+'T'+pad(n.getHours())+':'+pad(n.getMinutes());
+ for(const o of g.os){const cur=S.orders.find(x=>x.id===o.id);if(cur)try{await put('orders',{...cur,smsAt:at})}catch(e){}}
+}
+$('slist').addEventListener('click',async e=>{
+ const c=e.target.closest('.smsc');if(!c)return;const i=+c.dataset.i,txt=c.querySelector('.stx').value;
+ if(e.target.closest('.scp')){try{await navigator.clipboard.writeText(txt);toast(sgroups[i].n+' 기사님 문자를 복사했어요. 문자나 카톡에 붙여넣으세요',null)}catch(er){c.querySelector('.stx').select();toast('복사가 막혔어요. 글이 선택돼 있으니 길게 눌러 복사하세요',null)}markSent(i);return}
+ const a=e.target.closest('.sgo');if(a){const ph=c.querySelector('.sph').value.replace(/[^\d+]/g,'');a.href='sms:'+ph+'?body='+encodeURIComponent(txt);markSent(i)}
+});
+$('slist').addEventListener('change',async e=>{
+ if(!e.target.classList.contains('sph'))return;const g=sgroups[+e.target.closest('.smsc').dataset.i],ph=e.target.value.trim();
+ const d=S.drivers.find(x=>x.name===g.n);
+ try{if(d)await put('drivers',{...d,phone:ph});else await ensureDriver(g.n,{phone:ph});toast(g.n+' 연락처를 기사정보에 저장했어요',null)}catch(er){}
+});
+$('sclose').onclick=()=>$('sov').classList.remove('on');
+$('smsall').onclick=()=>openSms(S.orders.filter(o=>o.driver&&active(o,day)).map(o=>o.id),mdw(day)+' 배차 문자');
+
+/* ---------- 알림 ---------- */
+let tt;
+function toast(m,undo){$('tmsg').textContent=m;last=undo;$('undo').style.display=undo?'':'none';$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),7000)}
+$('undo').onclick=async()=>{const u=last;last=null;$('toast').classList.remove('on');if(u)try{await u()}catch(e){}};
+
+/* ---------- 복사 ---------- */
+const strip=h=>{const d=document.createElement('div');d.innerHTML=h;d.querySelectorAll('button').forEach(b=>b.remove());d.querySelectorAll('input[type=checkbox]').forEach(b=>b.replaceWith(b.checked?'O':''));d.querySelectorAll('input').forEach(b=>b.replaceWith(b.value||''));return d.textContent.trim()};
+const tableText=t=>[...t.rows].map(r=>[...r.cells].map(c=>strip(c.innerHTML)).join('\t')).join('\n');
+async function copyText(txt,n){try{await navigator.clipboard.writeText(txt);toast(n+'줄 복사했어요. 엑셀에 붙여넣으세요',null)}catch(e){toast('복사가 막혔어요',null)}}
+
+/* ---------- 클릭·입력 ---------- */
+async function assign(el){
+ if(el.disabled)return;
+ const o=S.orders.find(x=>x.id===el.dataset.assign);if(!o)return;
+ const nm=el.value.trim();
+ if(nm==='__new'){const i=document.createElement('input');i.className='dr';i.setAttribute('list','drl');i.dataset.assign=o.id;i.placeholder='새 기사 이름';el.replaceWith(i);i.focus();return}
+ if(nm===(o.driver||'')||(!nm&&el.tagName==='INPUT'))return;
+ el.disabled=true;
+ const prev={...o},d=tab==='dispatch'?day:today();
+ const st=nm?'배차완료':(ost(o)==='배차완료'?'미배차':o.status);
+ const busy=nm&&S.orders.some(x=>x.id!==o.id&&x.driver===nm&&active(x,d));
+ try{await put('orders',{...o,driver:nm,status:st,plate:nm?((S.drivers.find(v=>v.name===nm)||{}).plate||''):''})}catch(er){el.disabled=false;return}
+ const nd=nm?await ensureDriver(nm):false;
+ toast(nm?`${o.area||o.no} → ${nm} 배차완료`+(busy?' · 같은 날 다른 오더도 배차돼 있어요':'')+(nd?' · 기사정보에 추가':''):`${o.area||o.no} 배차 취소`,()=>put('orders',prev));
+}
+$('view').addEventListener('change',e=>{if(e.target.dataset.assign)assign(e.target)});
+$('view').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.assign){e.preventDefault();assign(e.target)}});
+$('view').addEventListener('click',async e=>{
+ if(e.target.closest('.dr'))return;
+ const b=e.target.closest('button'),cb=e.target.closest('input[type=checkbox]');
+ if(cb?.dataset.close){const c=S.closes.find(x=>x.id===cb.dataset.close);if(!c)return;try{await put('closes',{...c,closed:cb.checked})}catch(er){cb.checked=!cb.checked}return}
+ if(cb?.dataset.st){
+  const[t,f]=cb.dataset.st.split('|'),nm=cb.dataset.nm,id=mo+'_'+t+'_'+key(nm);
+  const cur=S.closings.find(x=>x.id===id)||{id,month:mo,type:t,name:nm};
+  try{await put('closings',{...cur,[f]:cb.checked,[f+'At']:cb.checked?today():''})}catch(er){cb.checked=!cb.checked;return}
+  if(t==='c'&&f==='paid'){const list=S.closes.filter(c=>String(c.date).slice(0,7)===mo&&grp(c)===nm&&!!c.paid!==cb.checked);for(const c of list)try{await put('closes',{...c,paid:cb.checked})}catch(er){}if(list.length)toast(`${nm} ${list.length}건 ${cb.checked?'입금 처리':'미수로 되돌림'}`,null)}
+  return;
+ }
+ if(b?.dataset.smsm){const nm=b.dataset.smsm,t=today();openSms(S.orders.filter(o=>o.driver===nm&&ost(o)!=='취소'&&oStart(o).slice(0,7)<=mo&&oEnd(o).slice(0,7)>=mo&&oEnd(o)>=t).map(o=>o.id),nm+' 기사님 이번 달 배차 문자');return}
+ if(b?.dataset.sms){const o=S.orders.find(x=>x.id===b.dataset.sms);if(o)openSms(S.orders.filter(x=>x.driver===o.driver&&active(x,day)).map(x=>x.id),o.driver+' 기사님 문자');return}
+ if(b?.dataset.cin){const o=S.orders.find(x=>x.id===b.dataset.cin);if(o)open('closes',null,{date:b.dataset.d||day,driver:o.driver,courier:o.courier,agency:o.agency,area:o.area,orderId:o.id,unit:fnum(o.unit),dunit:fnum(o.dunit)||''});return}
+ if(b?.dataset.cp){const t=b.closest('.sec').querySelector('table');copyText(tableText(t),t.rows.length-1);return}
+ if(b?.id==='closeall'){const list=monthAgg(mo).cs.filter(c=>!c.closed);for(const c of list)try{await put('closes',{...c,closed:true})}catch(er){break}toast(`${list.length}건 확정했어요`,null);return}
+ if(b||cb)return;
+ const cd=e.target.closest('td[data-day]');if(cd&&tab==='calendar'){day=cd.dataset.day;location.hash='#dispatch';return}
+ const tr=e.target.closest('tr[data-id]');if(!tr)return;
+ const id=tr.dataset.id;
+ if(id.startsWith('c:')){const c=S.closes.find(x=>x.id===id.slice(2));if(c)open('closes',c);return}
+ if(tab==='drivers'){const d=S.drivers.find(x=>x.id===id);if(d)open('drivers',d);return}
+ const o=S.orders.find(x=>x.id===id);if(o)open('orders',o);
+});
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b){filter=b.dataset.f;render()}});
+$('q').addEventListener('input',e=>{q=e.target.value;render()});
+$('mo').addEventListener('change',e=>{if(e.target.value){mo=e.target.value;render()}});
+$('day').addEventListener('change',e=>{if(e.target.value){day=e.target.value;render()}});
+$('add').onclick=()=>open(tab==='closing'?'closes':tab,null);
+$('copy').onclick=()=>{const t=$('view').querySelector('table');if(t)copyText(tableText(t),t.rows.length-1);else toast('복사할 표가 없어요',null)};
+addEventListener('claude:export',e=>{const t=$('view').querySelector('table');if(!t)return;const h=[...t.tHead.rows[0].cells].map(c=>c.textContent);e.detail.setRows('#view table',[...t.tBodies[0].rows].map(r=>Object.fromEntries([...r.cells].map((c,i)=>[h[i]||'',strip(c.innerHTML)]))))});
+
+/* ---------- 탭 ---------- */
+function route(){const h=location.hash.slice(1);tab=TABS.includes(h)?h:'orders';filter='전체';q='';$('q').value='';render()}
+addEventListener('hashchange',route);
+
+/* ---------- 새로고침 대비 ---------- */
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({mo,day,pt:$('pov').classList.contains('on')?$('pt').value:'',edit:edit?{c:edit.c,id:edit.o.id,isNew:edit.isNew,vals:collect()}:null}));
+hot?.ready?.(d=>{if(d?.mo)mo=d.mo;if(d?.day)day=d.day;if(d?.pt){$('pt').value=d.pt;$('pov').classList.add('on');$('pt').dispatchEvent(new Event('input'))}if(!d?.edit){render();return}const{c,id,isNew,vals}=d.edit;const o=isNew?null:S[c].find(x=>x.id===id)||{...vals};open(c,o);for(const k in vals){const el=$('f_'+k);if(el&&!el.disabled&&!el.readOnly)el.value=typeof vals[k]==='number'?won(vals[k]):vals[k]}if(isNew)edit.o.id=id;recalc()});
+
+route();
+}
+</script>
+</body>
+</html>
